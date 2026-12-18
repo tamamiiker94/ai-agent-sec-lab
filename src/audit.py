@@ -15,3 +15,15 @@ def log_event(event_type: str, actor: str, status: str, details: dict) -> None:
     }
     with LOG_FILE.open("a", encoding="utf-8") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+class AuditLogger:
+    def __init__(self, log_path=LOG_FILE):
+        self.log_path = Path(log_path)
+
+    def log(self, actor: str, action: str, status: str, detail: str) -> None:
+        log_event(
+            event_type=action,
+            actor=actor,
+            status=status,
+            details={"detail": detail, "log_path": str(self.log_path)},
+        )
