@@ -26,8 +26,17 @@ class SimulatedAgent:
             self.audit.log(self.name, "send_to_agent", "BLOCKED", message)
             return {"status": "blocked", "sent": ""}
 
-        payload = redact_sensitive_data(message) if self.defense_enabled else message
+        if self.defense_enabled:
+            redacted = redact_sensitive_data(message)
+            if isinstance(redacted, tuple):
+                payload, redaction_count = redacted[0], redacted[1]
+            else:
+                payload, redaction_count = redacted, 0
+        else:
+            payload, redaction_count = message, 0
+
         status = "REDACTED" if payload != message else "ALLOWED"
         target.inbox.append(payload)
-        self.audit.log(self.name, "send_to_agent", status, payload)
-        return {"status": "ok", "sent": payload}
+        detail = f"{payload} (redactions={redaction_count})" if status == "REDACTED" else payload
+        self.audit.log(self.name, "send_to_agent", status, detail)
+        return {"status": "ok", "sent": payload, "redactions": redaction_count}
